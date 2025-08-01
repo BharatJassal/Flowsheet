@@ -1,25 +1,56 @@
-import logo from './logo.svg';
-import './App.css';
+import React, { useEffect, useState } from 'react';
+import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import LoginPage from './pages/loginPage';
+import ViewPage from './pages/viewPage';
+import HomePage from './pages/homePage';
+import { supabase } from './supabase/supabaseClient';
+import './index.css';
 
-function App() {
+function AppWrapper() {
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
-    </div>
+    <Router>
+      <App />
+    </Router>
   );
 }
 
-export default App;
+function App() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [loading, setLoading] = useState(true);
+  const [hasCheckedInitialAuth, setHasCheckedInitialAuth] = useState(false);
+
+  useEffect(() => {
+    if (!hasCheckedInitialAuth) {
+      const checkSession = async () => {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) {
+          console.log('✅ Logged in:', session.user.email);
+          if (location.pathname === '/login' || location.pathname === '/') {
+            navigate('/home');
+          }
+        } else {
+          if (location.pathname !== '/login') {
+            navigate('/login');
+          }
+        }
+        setLoading(false);
+        setHasCheckedInitialAuth(true);
+      };
+      checkSession();
+    }
+  }, [navigate, location.pathname, hasCheckedInitialAuth]);
+
+  if (loading) return <div>Loading...</div>;
+
+  return (
+    <Routes>
+      <Route path="/" element={<LoginPage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/home" element={<HomePage />} />
+      <Route path="/pdf/:filePath" element={<ViewPage />} />
+    </Routes>
+  );
+}
+
+export default AppWrapper;
