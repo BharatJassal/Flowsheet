@@ -1,28 +1,17 @@
-# Node modules and package manager files
+# Dependencies
 /node_modules
-/.pnp
-.pnp.js
 
 # Build output
 /build
+/dist
 
 # Logs
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
 
-# Testing
-/coverage
+# Local environment files
+.env
+.env.*
 
-# Environment variable
-/.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-
-# macOS system files
+# OS files
 .DS_Store
-
-
-/src/App.css
+Thumbs.db

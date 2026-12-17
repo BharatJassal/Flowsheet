@@ -1,0 +1,1002 @@
+/* Flowsheet
+   The palette comes from a musician's desk: the grey board of a music folder, warm score paper,
+   green-black engraving ink, and the red pencil players mark page turns with. Red is used only for
+   the turn itself: the thresholds, the nose offset, the rest after a turn and the one button that
+   starts it all. Corners are square and nothing casts a shadow; depth comes from the sheets
+   stacked under the page. */
+
+:root {
+  --board: #c6c8bd;
+  --board-2: #bbbeb1;
+  --board-3: #adb1a2;
+  --paper: #fbfbf6;
+  --ink: #18231c;
+  --ink-2: #344237;
+  --ink-3: #3f4a43;
+  --pencil: #b42a2f;
+  --pencil-ink: #962026;
+  --rule: rgba(24, 35, 28, 0.2);
+  --rule-2: rgba(24, 35, 28, 0.38);
+
+  --serif: 'Old Standard TT', 'Iowan Old Style', Georgia, serif;
+  --sans: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --music: 'Noto Music', 'Bravura Text', 'Segoe UI Symbol', serif;
+
+  --rail-w: 320px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--board);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+button,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--pencil);
+  outline-offset: 2px;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Frame ------------------------------------------------------------------------------------------ */
+
+.app {
+  display: grid;
+  height: 100dvh;
+  grid-template-columns: minmax(0, 1fr) var(--rail-w);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas:
+    'bar bar'
+    'notice notice'
+    'stage rail';
+}
+
+/* Top bar ---------------------------------------------------------------------------------------- */
+
+.bar {
+  grid-area: bar;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px 28px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.bar__mark {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  padding-bottom: 3px;
+}
+
+.bar__score {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.bar__pick {
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 30px 6px 2px;
+  font-family: var(--serif);
+  font-size: 20px;
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%2318231c' stroke-width='1.6'/%3E%3C/svg%3E")
+    no-repeat right 6px center / 12px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--rule-2);
+  border-radius: 0;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.bar__pick:hover {
+  border-bottom-color: var(--ink);
+}
+
+.bar__close {
+  flex: none;
+  padding: 4px 2px;
+  background: none;
+  border: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-2);
+  text-underline-offset: 0.2em;
+}
+
+.bar__pages {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bar__count {
+  min-width: 8.5em;
+  text-align: center;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar__step {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--rule-2);
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.bar__step:hover:not(:disabled) {
+  background: var(--paper);
+  border-color: var(--ink);
+}
+
+.bar__step:disabled {
+  opacity: 0.35;
+}
+
+.bar__step svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bar__open {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+
+.bar__note {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+/* Buttons ---------------------------------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  padding: 0 18px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 15.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--ink-2);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+}
+
+.btn--go {
+  background: var(--pencil);
+  border-color: var(--pencil);
+}
+
+.btn--go:hover:not(:disabled) {
+  background: var(--pencil-ink);
+  border-color: var(--pencil-ink);
+}
+
+.btn--paper {
+  height: 38px;
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--rule-2);
+}
+
+.btn--paper:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+.btn--quiet {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--rule-2);
+}
+
+.btn--quiet:hover:not(:disabled) {
+  background: var(--paper);
+}
+
+/* Notice ----------------------------------------------------------------------------------------- */
+
+.notice {
+  grid-area: notice;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 24px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule-2);
+  font-size: 15px;
+}
+
+.notice button {
+  border: 0;
+  background: none;
+  font-size: 22px;
+  line-height: 1;
+  padding: 0 4px;
+  color: var(--ink-2);
+}
+
+/* Stage and pages -------------------------------------------------------------------------------- */
+
+.stage {
+  grid-area: stage;
+  min-height: 0;
+  padding: 28px clamp(16px, 3vw, 44px) 32px;
+}
+
+.stage__box {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  perspective: 1600px;
+}
+
+/* Skeletons: the shape of what is loading, pulsing gently. */
+
+@keyframes sk-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.sheet--skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 3.2%;
+  padding: 11% 9% 9%;
+  animation: sk-pulse 1.6s ease-in-out infinite;
+}
+
+.sk {
+  display: block;
+  background: var(--board-2);
+}
+
+.sk--title {
+  align-self: center;
+  width: 38%;
+  height: 2.2%;
+  min-height: 8px;
+  margin-bottom: 3%;
+}
+
+.sk-staff {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 4.4%;
+  min-height: 14px;
+}
+
+.sk--line {
+  height: 1px;
+}
+
+.mirror__sk {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: sk-pulse 1.6s ease-in-out infinite;
+}
+
+.mirror__sk ellipse {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.mirror__sk circle {
+  fill: var(--ink-3);
+}
+
+.mt[data-loading] .mt__num::before {
+  content: '';
+  display: block;
+  width: 2.4em;
+  height: 0.7em;
+  margin: 0.15em 0;
+  background: var(--board-3);
+  animation: sk-pulse 1.6s ease-in-out infinite;
+}
+
+.sheet {
+  position: relative;
+  background: var(--paper);
+  outline: 1px solid var(--rule);
+}
+
+/* Two sheets underneath, so it reads as a part on the stand rather than a floating card. */
+.sheet::before,
+.sheet::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+
+.sheet::before {
+  transform: translate(4px, 3px);
+}
+
+.sheet::after {
+  transform: translate(8px, 6px);
+  opacity: 0.7;
+}
+
+.sheet > img,
+.sheet > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+
+/* A PDF's white paper takes on the score paper's tone. */
+.sheet > img {
+  mix-blend-mode: multiply;
+}
+
+.sheet__note {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--ink-3);
+}
+
+.sheet__hit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.sheet__hit:disabled {
+  pointer-events: none;
+}
+
+.sheet__hit--prev {
+  left: 0;
+  width: 32%;
+  cursor: w-resize;
+}
+
+.sheet__hit--next {
+  right: 0;
+  width: 68%;
+  cursor: e-resize;
+}
+
+.sheet__hit:focus-visible {
+  outline-offset: -4px;
+}
+
+/* A turn: the new page comes in from the side it was turned from. */
+.sheet[data-dir='next'] {
+  animation: turn-next 0.5s var(--ease) both;
+  transform-origin: left center;
+}
+
+.sheet[data-dir='prev'] {
+  animation: turn-prev 0.5s var(--ease) both;
+  transform-origin: right center;
+}
+
+@keyframes turn-next {
+  from {
+    opacity: 0;
+    transform: translateX(36px) rotateY(-10deg);
+  }
+}
+
+@keyframes turn-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-36px) rotateY(10deg);
+  }
+}
+
+/* Built-in score (SVG) */
+
+.sample .paper {
+  fill: var(--paper);
+}
+
+.sample .st {
+  stroke: var(--ink);
+  stroke-width: 1.1;
+}
+
+.sample .stem {
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+
+.sample .beam {
+  stroke: var(--ink);
+  stroke-width: 5;
+}
+
+.sample .nh,
+.sample .ink {
+  fill: var(--ink);
+}
+
+.sample .nh--open {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.8;
+}
+
+.sample .flag {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+}
+
+.sample .clef {
+  font-family: var(--music);
+  font-size: 60px;
+  fill: var(--ink);
+}
+
+.sample .time text {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 25px;
+  fill: var(--ink);
+  text-anchor: middle;
+}
+
+.sample .dyn {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 700;
+  font-size: 20px;
+  fill: var(--ink);
+}
+
+.sample text {
+  fill: var(--ink);
+}
+
+.sample .t-etude {
+  font-family: var(--serif);
+  font-size: 40px;
+  text-anchor: middle;
+}
+
+.sample .t-tempo {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 21px;
+}
+
+.sample .t-vs {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 24px;
+  text-anchor: end;
+}
+
+.sample .t-folio {
+  font-family: var(--serif);
+  font-size: 21px;
+}
+
+.sample .t-folio--r {
+  text-anchor: end;
+}
+
+.sample .frame {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.6;
+}
+
+.sample .frame--thin {
+  stroke-width: 1;
+}
+
+.sample .t-edition {
+  font-family: var(--serif);
+  font-size: 26px;
+  letter-spacing: 0.42em;
+  text-anchor: middle;
+}
+
+.sample .t-title {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 62px;
+  text-anchor: middle;
+}
+
+.sample .t-sub {
+  font-family: var(--serif);
+  font-size: 22px;
+  text-anchor: middle;
+  fill: var(--ink-2);
+}
+
+.sample .t-num {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 30px;
+  fill: var(--pencil);
+}
+
+.sample .t-body {
+  font-family: var(--sans);
+  font-size: 23px;
+}
+
+.sample .t-body--quiet {
+  fill: var(--ink-2);
+}
+
+.sample .t-small {
+  font-family: var(--sans);
+  font-size: 17.5px;
+  fill: var(--ink-2);
+}
+
+/* Rail ------------------------------------------------------------------------------------------- */
+
+.rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 22px 24px;
+  background: var(--board-2);
+  border-left: 1px solid var(--rule);
+}
+
+/* Metronome */
+
+.mt {
+  margin: 0;
+}
+
+.mt svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.mt__tick {
+  stroke: var(--ink-2);
+  stroke-width: 1.1;
+}
+
+.mt__tick--major {
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+
+.mt__tick--mark {
+  stroke: var(--pencil);
+  stroke-width: 2.6;
+}
+
+.mt__zone {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 12;
+  opacity: 0.16;
+  transition: opacity 0.5s;
+}
+
+.mt[data-side='next'] .mt__zone--next,
+.mt[data-side='prev'] .mt__zone--prev {
+  opacity: 0.55;
+  transition: none;
+}
+
+.mt__label {
+  font-family: var(--sans);
+  font-size: 13px;
+  fill: var(--ink-2);
+}
+
+.mt__deg {
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  fill: var(--pencil-ink);
+}
+
+.mt__restbg {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 2;
+}
+
+.mt__rest {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.mt__case {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.mt__slot {
+  fill: var(--board-2);
+  stroke: var(--rule-2);
+  stroke-width: 1;
+}
+
+.mt__plinth {
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+
+.mt__live,
+.mt__rod {
+  transform-box: view-box;
+  transform-origin: 150px 206px;
+}
+
+.mt__live line {
+  stroke: var(--ink-2);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 4;
+  stroke-linecap: round;
+}
+
+.mt__live {
+  transition: opacity 0.3s;
+}
+
+.mt__rod {
+  transition: transform 0.12s linear;
+}
+
+.mt__rod line {
+  stroke: var(--ink);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+
+.mt__bob {
+  fill: var(--ink);
+  transition: fill 0.3s;
+}
+
+.mt[data-side] .mt__bob {
+  fill: var(--pencil);
+  transition: none;
+}
+
+.mt__pivot {
+  fill: var(--ink);
+}
+
+.mt__read {
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.mt__text {
+  display: grid;
+  min-width: 0;
+}
+
+.mt__num {
+  font-family: var(--serif);
+  font-size: 50px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.mt__word {
+  margin-top: 6px;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+.mt__avg {
+  min-height: 1.5em;
+  font-size: 13px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mirror */
+
+.mirror {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--board-3);
+  border: 1px solid var(--rule-2);
+}
+
+.mirror__cv {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mirror__off {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 12px;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+
+/* Controls */
+
+.rail__controls {
+  display: grid;
+  gap: 12px;
+}
+
+.rail__msg {
+  font-size: 15px;
+  line-height: 1.45;
+  min-height: 2.9em;
+}
+
+.rail__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rail__how {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.rail__how summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.rail__how p {
+  margin-top: 10px;
+}
+
+/* Drop overlay ----------------------------------------------------------------------------------- */
+
+.drop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgba(198, 200, 189, 0.9);
+  pointer-events: none;
+}
+
+.drop p {
+  padding: 48px 72px;
+  border: 2px dashed var(--ink);
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 36px;
+}
+
+/* Small screens: the rail moves under the music -------------------------------------------------- */
+
+@media (max-width: 900px) {
+  body {
+    overflow: auto;
+  }
+
+  .app {
+    height: auto;
+    min-height: 100dvh;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    grid-template-areas:
+      'bar'
+      'notice'
+      'stage'
+      'rail';
+  }
+
+  .bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'mark open'
+      'score pages';
+    padding: 10px 16px;
+    gap: 10px 12px;
+  }
+
+  .bar__pick {
+    width: 100%;
+    font-size: 18px;
+  }
+
+  .bar__mark {
+    grid-area: mark;
+  }
+
+  .bar__score {
+    grid-area: score;
+  }
+
+  .bar__pages {
+    grid-area: pages;
+    justify-self: end;
+  }
+
+  .bar__open {
+    grid-area: open;
+  }
+
+  .bar__note {
+    display: none;
+  }
+
+  .bar__count {
+    min-width: 0;
+    padding: 0 4px;
+  }
+
+  .stage {
+    height: min(78dvh, calc(100vw * 1.36));
+    padding: 16px 16px 20px;
+  }
+
+  .rail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+    overflow: visible;
+  }
+
+  .rail__controls,
+  .rail__how {
+    grid-column: 1 / -1;
+  }
+
+  .mt__num {
+    font-size: 40px;
+  }
+}
+
+@media (max-width: 480px) {
+  .bar__count {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .bar__pw {
+    display: none;
+  }
+
+  .rail {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet[data-dir],
+  .sheet--skeleton,
+  .mirror__sk,
+  .mt[data-loading] .mt__num::before {
+    animation: none;
+  }
+
+  .mt__rod,
+  .mt__live,
+  .mt__zone,
+  .mt__bob {
+    transition: none;
+  }
+}
